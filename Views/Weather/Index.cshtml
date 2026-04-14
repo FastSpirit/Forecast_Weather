@@ -1,0 +1,223 @@
+@model Weather_Forecast.Models.Forecast_Weather_model
+@using System.Globalization
+
+@functions {
+    // Метод-помощник: превращает числовой код в эмодзи
+    public string GetWeatherIcon(int code)
+    {
+        return code switch
+        {
+            1 => "☀️",          // Ясно
+            2 or 3 => "🌤️",    // Переменная облачность
+            4 => "☁️",          // Облачно
+            5 or 6 => "🌧️",    // Дождь
+            7 or 8 => "❄️",    // Снег
+            9 or 10 or 11 => "⛈️", // Гроза/ливень
+            _ => "☁️"           // Значение по умолчанию
+        };
+    }
+}
+
+<style>
+    body {
+        background-color: #1a1e26;
+        color: #e0e6ed;
+        font-family: 'Segoe UI', Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* ОСНОВНОЙ КОНТЕЙНЕР: Все по центру */
+    .main-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        padding-top: 50px;
+    }
+
+    /* ЗАГОЛОВОК */
+    .page-title-container {
+        background-color: #212833;
+        border: 1px solid #3d4655;
+        border-radius: 50px;
+        padding: 10px 30px;
+        margin-bottom: 25px;
+    }
+    .page-title {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #fff;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    /* ПОИСКОВАЯ СТРОКА */
+    .search-section {
+        width: 100%;
+        max-width: 450px; /* Ограничиваем ширину поиска */
+        margin-bottom: 40px;
+    }
+    .search-pill {
+        display: flex;
+        background-color: #212833;
+        border: 1px solid #3d4655;
+        border-radius: 50px;
+        padding: 5px 5px 5px 20px;
+        transition: all 0.3s;
+    }
+    .search-pill:focus-within {
+        border-color: #5188c0;
+        box-shadow: 0 0 10px rgba(81, 136, 192, 0.3);
+    }
+    .search-input {
+        background: transparent;
+        border: none;
+        color: #fff;
+        outline: none;
+        width: 100%;
+        font-size: 0.95rem;
+    }
+    .search-button {
+        background-color: #5188c0;
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 8px 25px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .search-button:hover { background-color: #3a6fa3; }
+
+    /* КОНТЕЙНЕР КАРТОЧЕК */
+    .forecast-scroll-wrapper {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 2px; /* Расстояние между карточками */
+        padding: 20px;
+        width: 100%;
+    }
+
+    /* КАРТОЧКА: Жесткие размеры */
+    .weather-card-mb {
+        flex: 0 0 145px; /* Запрещаем расширение */
+        width: 145px;
+        background-color: #2c3645;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #3d4655;
+    }
+
+    .mb-header {
+        text-align: center;
+        padding: 8px;
+        background-color: rgba(0,0,0,0.2);
+    }
+    .mb-weekday {
+        font-size: 0.75rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #fff;
+    }
+    .mb-date { font-size: 0.7rem; color: #8a99af; }
+
+    .mb-weather-box {
+        background-color: #5188c0;
+        height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+    }
+
+    .mb-data { padding: 12px 8px; text-align: center; }
+    .temp-pill {
+        font-size: 0.95rem;
+        font-weight: bold;
+        border-radius: 4px;
+        padding: 6px 0;
+        color: #000;
+        margin-bottom: 10px;
+        background-color: #24b670;
+    }
+
+    .mb-details {
+        font-size: 0.75rem;
+        line-height: 1.8;
+        color: #b0bac9;
+        text-align: left;
+        padding-left: 5px;
+    }
+
+    .mb-footer {
+        text-align: center;
+        padding: 8px;
+        background: rgba(0,0,0,0.1);
+        font-size: 0.75rem;
+        border-top: 1px solid rgba(255,255,255,0.05);
+    }
+</style>
+
+<div class="main-wrapper">
+    <div class="page-title-container">
+        <h1 class="page-title">Прогноз погоды</h1>
+    </div>
+
+    <div class="search-section">
+        <form method="get" action="/Weather/Index" class="d-flex justify-content-center">
+            <div class="search-pill shadow-lg">
+                <input type="text" name="city" 
+                       class="search-input" 
+                       placeholder="Введите город..." 
+                       value="@ViewBag.City" 
+                       autocomplete="off">
+                <button type="submit" class="search-button">Найти</button>
+            </div>
+        </form>
+        @if (ViewBag.Error != null)
+        {
+            <div class="text-danger text-center small mt-2">@ViewBag.Error</div>
+        }
+    </div>
+
+    @if (Model.Time != null && Model.Time.Count > 0)
+    {
+        <div class="forecast-scroll-wrapper">
+            @for (int i = 0; i < Model.Time.Count; i++)
+            {
+                DateTime dateValue = DateTime.Parse(Model.Time[i]);
+                string dayOfWeek = dateValue.ToString("ddd", new CultureInfo("ru-RU"));
+                string shortDate = dateValue.ToString("dd.MM");
+
+                <div class="weather-card-mb">
+                    <div class="mb-header">
+                        <div class="mb-weekday">@dayOfWeek</div>
+                        <div class="mb-date">@shortDate</div>
+                    </div>
+
+                    <div class="mb-weather-box">
+                        @GetWeatherIcon(Model.Pictocode[i])
+                    </div>
+
+                    <div class="mb-data">
+                        <div class="temp-pill">@Model.Temperature_Mean[i]°C</div>
+                        
+                        <div class="mb-details">
+                            <div><strong>🌡️ Макс:</strong> @Model.Temperature_Max[i]°</div>
+                            <div><strong>❄️ Мин:</strong> @Model.Temperature_Min[i]°</div>
+                            <div><strong>💨 Ветер:</strong> @Model.Windspeed_Max[i] м/с</div>
+                            <div><strong>💧 Влажн:</strong> @Model.RelativeHumidity_Mean[i]%</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-footer">
+                        <span style="color: #5188c0;">📍</span> @ViewBag.City
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

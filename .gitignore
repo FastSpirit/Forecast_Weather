@@ -1,0 +1,16 @@
+# Скрываем секреты
+appsettings.json
+
+# Папки сборки (результаты компиляции)
+[Bb]in/
+[Oo]bj/
+
+# Настройки VS Code и Visual Studio
+.vscode/
+.vs/
+*.user
+*.suo
+
+# Операционная система
+.DS_Store
+Thumbs.db
